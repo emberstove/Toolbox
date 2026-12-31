@@ -21,6 +21,21 @@
 - 登录自启：`~/Library/LaunchAgents/local.toolbox.plist`（Label `local.toolbox`）
 - 内存实测：常驻宿主约 7 MB（含 JavaScriptCore）；面板仅在打开时存在，关窗即退出。
 
+## 新增一个功能脚本（速查）
+
+1. 在仓库 `scripts/` 下新建 `xxx.js`，文件末尾调用一次 `toolbox.registerFeature({...})`（见下节）。只需要 JS，不用碰 Objective-C / Swift。
+2. 部署到运行时目录并生效：
+   ```sh
+   cp scripts/xxx.js ~/.config/toolbox/scripts/
+   ```
+   或在面板里点一下任意开关（写 `features.json` 后宿主会收到 `local.toolbox.configChanged` 通知并热重载所有脚本）。也可以直接 `pkill -f ToolboxAgent` 后重新打开 Toolbox 面板，面板会自动把宿主拉起来。
+3. 调试看日志：`tail -f ~/Library/Logs/Toolbox.log`（脚本里 `toolbox.log()` 输出前缀 `JS:`；语法/运行时错误会记为 `JS exception` 或 `feature <id> error`，不会拖垮宿主）。
+4. 脚本环境限制：只有标准 JavaScript + `toolbox.*` API，**没有**文件、网络、进程权限，也没有 `setTimeout` / 定时器，所以功能都由宿主事件驱动；回调在主线程执行，不要写耗时循环（`systemSleep` 是同步派发，必须在返回前完成操作）。
+5. 热重载等于重建 JS 上下文：脚本里的全局变量会重置。需要跨重载保留的状态放在宿主侧（参考 `keyboard-cleaning-mode.js` 用 `toolbox.keyboardLocked()`，而不是脚本内变量）。
+6. 只有现有 API / 事件不够用时，才需要改 `agent/main.m`（新增 `toolbox.*` API 或事件）并 `./build.sh`；日常加功能只改脚本，不涉及授权。
+
+仓库目录：`agent/` 后台宿主（Objective-C，事件监听、AX 操作、JS 引擎）、`bt_helper/` 蓝牙辅助应用、`panel/` SwiftUI 面板、`scripts/` 内置功能脚本、`cover/` 图标资源、`build.sh` / `install.sh` / `uninstall.sh`。运行时实际加载的是 `~/.config/toolbox/scripts/`，所以改完仓库脚本记得复制过去（或跑 `./install.sh` 全量部署）。
+
 ## 功能脚本怎么写
 
 把 `.js` 文件放进 `~/.config/toolbox/scripts/`，宿主会按文件名顺序全部加载（重载会重建 JS 环境并重新执行全部脚本）。每个脚本调用一次 `toolbox.registerFeature`：
