@@ -9,16 +9,25 @@
 
 它不是通用自动化平台，只是我个人顺手攒的几个小脚本，后面按需要慢慢加。
 
-- 应用：`~/Applications/Toolbox.app`（单一应用，只需授权这一个；打开面板时若后台宿主未运行会自动把它拉起，宿主为单实例）
-  - 主可执行 `Contents/MacOS/Toolbox`：功能面板，普通 GUI，点击图标即打开，不需要任何系统权限
-  - 辅助可执行 `Contents/MacOS/ToolboxAgent`：后台宿主，无界面，由 LaunchAgent 启动，唯一持有辅助功能权限
-- 用户数据：`~/.config/toolbox/`
-  - `scripts/*.js` 功能脚本
-  - `features.json` 开关状态（`{"功能id": true/false}`）
-  - `registry.json` 宿主写入的功能清单（面板读取）
-  - `status.json` 宿主写入的运行状态（pid / 是否已授权）
-- 日志：`~/Library/Logs/Toolbox.log`
-- 登录自启：`~/Library/LaunchAgents/local.toolbox.plist`（Label `local.toolbox`）
+## 本机文件位置总览
+
+| 用途 | 路径 |
+|---|---|
+| 应用（面板 + 宿主） | `~/Applications/Toolbox.app`（`Contents/MacOS/Toolbox` 面板，`Contents/MacOS/ToolboxAgent` 后台宿主） |
+| 蓝牙辅助应用 | `~/Library/Application Support/Toolbox/ToolboxBT.app` |
+| 本地签名证书（钥匙串） | `~/Library/Application Support/Toolbox/signing/toolbox.keychain-db`（不存在时构建退回 ad-hoc 签名） |
+| 功能脚本（运行时实际加载） | `~/.config/toolbox/scripts/*.js` |
+| 功能开关 | `~/.config/toolbox/features.json`（`{"功能id": true/false}`） |
+| 功能清单 / 运行状态（宿主生成） | `~/.config/toolbox/registry.json`、`status.json` |
+| 蓝牙辅助通信文件（宿主生成） | `~/.config/toolbox/bt_cmd.json`、`bt_result.json` |
+| 单实例锁 | `~/.config/toolbox/agent.lock` |
+| 日志 | `~/Library/Logs/Toolbox.log` |
+| 登录自启（LaunchAgent） | `~/Library/LaunchAgents/local.toolbox.plist`（Label `local.toolbox`） |
+| 应用偏好 | `~/Library/Preferences/local.toolbox.agent.plist` |
+| 系统授权 | 系统设置 → 隐私与安全性：辅助功能里打开 Toolbox，蓝牙里允许 ToolboxBT |
+
+- 仓库里的 `scripts/` 只是源码/备份；宿主实际加载的是 `~/.config/toolbox/scripts/`。改完仓库脚本后要复制过去或运行 `./install.sh`。
+- 仓库可克隆到任意目录，在该目录运行 `./build.sh` / `./install.sh` 即可重新构建安装到上面的固定位置。
 - 内存实测：常驻宿主约 7 MB（含 JavaScriptCore）；面板仅在打开时存在，关窗即退出。
 
 ## 新增一个功能脚本（速查）
